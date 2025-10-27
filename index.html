@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Diario 2.0</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Diário de Conteúdos</title>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: #fff;
+      padding: 20px;
+    }
+
+    .cabecalho {
+      text-align: center;
+      border-bottom: 2px solid #000;
+      margin-bottom: 10px;
+    }
+
+    .cabecalho h2, .cabecalho h3, .cabecalho p {
+      margin: 4px 0;
+    }
+
+    .info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin: 10px 0;
+    }
+
+    .seletor, .formulario-cabecalho {
+      margin-bottom: 15px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background-color: #f0f0f0;
+    }
+
+    .weekend {
+      background-color: #ffe4e1;
+    }
+
+    textarea {
+      width: 100%;
+      height: 60px;
+      border: none;
+      resize: vertical;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .btn-container {
+      text-align: center;
+    }
+
+    button, input[type="file"], select, input[type="text"] {
+      margin: 5px;
+      padding: 8px 16px;
+      font-size: 14px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #1976d2;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #1565c0;
+    }
+
+    label[for="importar-json"] {
+      background-color: #4CAF50;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Formulário de Cabeçalho -->
+  <div class="formulario-cabecalho">
+    <h3>Preencha os dados do cabeçalho:</h3>
+    <input type="text" id="escola" placeholder="Nome da Escola" />
+    <input type="text" id="professor" placeholder="Nome do Professor" />
+    <input type="text" id="turma" placeholder="Turma" />
+    <input type="text" id="turno" placeholder="Turno" />
+    <input type="text" id="anoLetivo" placeholder="Ano Letivo" />
+    <button onclick="atualizarCabecalho()">Atualizar Cabeçalho</button>
+  </div>
+
+  <!-- Cabeçalho Visual -->
+  <div class="cabecalho" id="cabecalho-dinamico">
+    <h2>Prefeitura de Ji-Paraná</h2>
+    <h3>Secretaria Municipal de Educação</h3>
+    <p><strong id="nome-escola">C.M.E.I.E.F. Professora Maria Antônia</strong></p>
+    
+  </div>
+
+  <div class="info">
+    <div><strong>Professor:</strong> <span id="info-professor">Kleidivaldo de Souza</span></div>
+    <div><strong>Turma:</strong> <span id="info-turma">5º C</span></div>
+    <div><strong>Turno:</strong> <span id="info-turno">Vespertino</span></div>
+    <div><strong>Ano:</strong> <span id="ano-texto">2025</span></div>
+    <div><strong>Mês:</strong> <span id="mes-texto">Janeiro</span></div>
+  </div>
+
+  <div class="seletor">
+    <label for="mes">Selecione o mês e o ano:</label>
+    <select id="mes"></select>
+    <select id="ano"></select>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Data</th><th>Conteúdo Ministrado</th></tr>
+    </thead>
+    <tbody id="tabela-conteudo"></tbody>
+  </table>
+
+  <div class="btn-container">
+    <button onclick="exportarJSON()">📥 Exportar JSON</button>
+    <label for="importar-json">📤 Importar JSON</label>
+    <input type="file" id="importar-json" accept=".json" style="display:none" onchange="importarJSON(this)">
+    <button onclick="exportarExcel()">📄 Exportar Excel (Todos os Meses)</button>
+  </div>
+
+  <script>
+    const mesesNomes = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+                        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+    const selectMes = document.getElementById("mes");
+    const selectAno = document.getElementById("ano");
+    const spanMes = document.getElementById("mes-texto");
+    const spanAno = document.getElementById("ano-texto");
+    const corpo = document.getElementById("tabela-conteudo");
+    const anoAtual = 2025;
+
+    for (let m = 0; m < 12; m++) {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = mesesNomes[m];
+      selectMes.appendChild(opt);
+    }
+
+    for (let a = anoAtual; a <= anoAtual + 3; a++) {
+      const opt = document.createElement("option");
+      opt.value = a;
+      opt.textContent = a;
+      selectAno.appendChild(opt);
+    }
+
+    selectMes.value = 0;
+    selectAno.value = anoAtual;
+
+    selectMes.addEventListener("change", gerarTabela);
+    selectAno.addEventListener("change", gerarTabela);
+
+    function gerarTabela() {
+      const mes = parseInt(selectMes.value);
+      const ano = parseInt(selectAno.value);
+      spanMes.textContent = mesesNomes[mes];
+      spanAno.textContent = ano;
+      const totalDias = new Date(ano, mes + 1, 0).getDate();
+      corpo.innerHTML = "";
+
+      for (let dia = 1; dia <= totalDias; dia++) {
+        const data = new Date(ano, mes, dia);
+        const id = `conteudo_${ano}_${mes}_${dia}`;
+        const tr = document.createElement("tr");
+        const tdData = document.createElement("td");
+        tdData.textContent = `${dia}/${mes+1}/${ano}`;
+        if (data.getDay() === 0 || data.getDay() === 6) {
+          tdData.className = "weekend";
+        }
+        const tdTexto = document.createElement("td");
+        const textarea = document.createElement("textarea");
+        textarea.id = id;
+        textarea.value = localStorage.getItem(id) || "";
+        textarea.addEventListener("input", () => {
+          localStorage.setItem(id, textarea.value);
+        });
+        tdTexto.appendChild(textarea);
+        tr.appendChild(tdData);
+        tr.appendChild(tdTexto);
+        corpo.appendChild(tr);
+      }
+    }
+
+    function atualizarCabecalho() {
+      document.getElementById("nome-escola").textContent = document.getElementById("escola").value || "Nome da Escola";
+      document.getElementById("info-professor").textContent = document.getElementById("professor").value || "-";
+      document.getElementById("info-turma").textContent = document.getElementById("turma").value || "-";
+      document.getElementById("info-turno").textContent = document.getElementById("turno").value || "-";
+      document.getElementById("ano-texto").textContent = document.getElementById("anoLetivo").value || anoAtual;
+    }
+
+    function exportarJSON() {
+      const dados = { diario: {} };
+      for (let i = 0; i < localStorage.length; i++) {
+        const chave = localStorage.key(i);
+        if (chave.startsWith("conteudo_")) {
+          dados.diario[chave] = localStorage.getItem(chave);
+        }
+      }
+      const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "diario_conteudos.json";
+      link.click();
+    }
+
+    function importarJSON(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const conteudo = JSON.parse(e.target.result);
+          if (conteudo.diario) {
+            for (const chave in conteudo.diario) {
+              localStorage.setItem(chave, conteudo.diario[chave]);
+            }
+            alert("Dados restaurados com sucesso!");
+            gerarTabela();
+          } else {
+            alert("Arquivo inválido.");
+          }
+        } catch (err) {
+          alert("Erro ao importar JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportarExcel() {
+      const ano = parseInt(selectAno.value);
+      const wb = XLSX.utils.book_new();
+
+      for (let mes = 0; mes < 12; mes++) {
+        const totalDias = new Date(ano, mes + 1, 0).getDate();
+        const dados = [["Data", "Conteúdo"]];
+
+        for (let dia = 1; dia <= totalDias; dia++) {
+          const id = `conteudo_${ano}_${mes}_${dia}`;
+          const conteudo = localStorage.getItem(id) || "";
+          dados.push([`${dia}/${mes + 1}/${ano}`, conteudo]);
+        }
+
+        const ws = XLSX.utils.aoa_to_sheet(dados);
+        XLSX.utils.book_append_sheet(wb, ws, `${mesesNomes[mes]}`);
+      }
+
+      XLSX.writeFile(wb, `diario_conteudos_completo_${ano}.xlsx`);
+    }
+
+    gerarTabela();
+  </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
